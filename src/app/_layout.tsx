@@ -4,10 +4,16 @@ import { useColorScheme } from 'react-native';
 import Home from './home';
 
 SplashScreen.preventAutoHideAsync();
+import { Stack } from 'expo-router';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <Home/>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="login" />
+      <Stack.Screen name="home" />
+      <Stack.Screen name="viewlist" />
+      <Stack.Screen name="editlist" />
+    </Stack>
   );
 }
