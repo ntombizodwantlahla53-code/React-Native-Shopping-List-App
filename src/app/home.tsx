@@ -1,32 +1,24 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import {
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-} from "react-native";
+import {Alert,Pressable,ScrollView,StyleSheet,Text,TextInput,View,} from "react-native";
 
-interface Note {
+interface List {
   id: string;
-  title?: string;
+  category?: string;
+  description: string;
   notes: string;
-  category: string;
   dateAdded: string;
   dateUpdated?: string;
   email: string;
 }
 export default function Home() {
-  const [notes, setNotes] = useState<Note[]>([]);
+  const [lists, setLists] = useState<List[]>([]);
   const [searchText, setSearchText] = useState("");
   const [sortOrder, setSortOrder] = useState<"ascending" | "descending">(
     "descending",
   );
-  const getNotes = async () => {
+  const getLists = async () => {
     try {
       const currentUserData = await AsyncStorage.getItem("currentUser");
       if (!currentUserData) {
@@ -34,17 +26,17 @@ export default function Home() {
         return;
       }
       const currentUser = JSON.parse(currentUserData);
-      const savedNotes = await AsyncStorage.getItem("notes");
-      const allNotes: Note[] = savedNotes ? JSON.parse(savedNotes) : [];
-      const userNotes = allNotes.filter(
-        (note) => note.email === currentUser.email,
+      const savedLists = await AsyncStorage.getItem("lists");
+      const allLists: List[] = savedLists ? JSON.parse(savedLists) : [];
+      const userLists = allLists.filter(
+        (list) => list.email === currentUser.email,
       );
-      setNotes(userNotes);
+      setLists(userLists);
     } catch (error) {
       console.log("Error loading list:", error);
     }
   };
-  const handleDeleteNote = (noteId: string) => {
+  const handleDeleteList = (listId: string) => {
     Alert.alert("Delete list", "Are you sure you want to delete this list?", [
       {
         text: "Cancel",
@@ -61,15 +53,15 @@ export default function Home() {
               return;
             }
             const currentUser = JSON.parse(currentUserData);
-            const savedNotes = await AsyncStorage.getItem("notes");
-            const allNotes: Note[] = savedNotes ? JSON.parse(savedNotes) : [];
-            const updatedNotes = allNotes.filter(
-              (note) =>
-                !(note.id === noteId && note.email === currentUser.email),
+            const savedLists = await AsyncStorage.getItem("lists");
+            const allLists: List[] = savedLists ? JSON.parse(savedLists) : [];
+            const updatedLists = allLists.filter(
+              (list) =>
+                !(list.id === listId && list.email === currentUser.email),
             );
-            await AsyncStorage.setItem("notes", JSON.stringify(updatedNotes));
-            setNotes((previousNotes) =>
-              previousNotes.filter((note) => note.id !== noteId),
+            await AsyncStorage.setItem("lists", JSON.stringify(updatedLists));
+            setLists((previousLists) =>
+              previousLists.filter((list) => list.id !== listId),
             );
             Alert.alert("Success", "list deleted successfully.");
           } catch (error) {
@@ -81,19 +73,19 @@ export default function Home() {
     ]);
   };
 
-  const filteredNotes = notes.filter((note) => {
+  const filteredLists = lists.filter((list) => {
     const searchWords = searchText.toLowerCase().trim().split(/\s+/);
 
-    const noteContent = [note.title || "", note.notes, note.category]
+    const listContent = [list.category || "", list.description, list.notes ]
       .join(" ")
       .toLowerCase();
 
-    return searchWords.every((word) => noteContent.includes(word));
+    return searchWords.every((word) => listContent.includes(word));
   });
 
-  const sortedNotes = [...filteredNotes].sort((firstNote, secondNote) => {
-    const firstDate = new Date(firstNote.dateAdded).getTime();
-    const secondDate = new Date(secondNote.dateAdded).getTime();
+  const sortedLists = [...filteredLists].sort((firstList, secondList) => {
+    const firstDate = new Date(firstList.dateAdded).getTime();
+    const secondDate = new Date(secondList.dateAdded).getTime();
     if (sortOrder === "ascending") {
       return firstDate - secondDate;
     }
@@ -102,7 +94,7 @@ export default function Home() {
 
   useFocusEffect(
     useCallback(() => {
-      getNotes();
+      getLists();
     }, []),
   );
   return (
@@ -111,19 +103,17 @@ export default function Home() {
         <Text style={styles.title}>Welcome to Shoppinglist App</Text>
         <Pressable
           style={styles.button}
-          onPress={() => router.push("/addlist")}
-        >
+          onPress={() => router.push("/addlist")}>
           <Text style={styles.buttonText}>Add list</Text>
         </Pressable>
-        {notes.length > 0 && (
+        {lists.length > 0 && (
           <>
             <TextInput
               style={styles.searchInput}
-              placeholder="Search your notes..."
+              placeholder="Search your lists..."
               placeholderTextColor="#BDBDDB"
               value={searchText}
-              onChangeText={setSearchText}
-            />
+              onChangeText={setSearchText}/>
 
             <View style={styles.sortSection}>
               <Text style={styles.sortTitle}>Sort by Date Added</Text>
@@ -134,8 +124,7 @@ export default function Home() {
                     styles.sortButton,
                     sortOrder === "ascending" && styles.activeSortButton,
                   ]}
-                  onPress={() => setSortOrder("ascending")}
-                >
+                  onPress={() => setSortOrder("ascending")}>
                   <Text style={styles.sortButtonText}>Oldest First</Text>
                 </Pressable>
 
@@ -144,33 +133,31 @@ export default function Home() {
                     styles.sortButton,
                     sortOrder === "descending" && styles.activeSortButton,
                   ]}
-                  onPress={() => setSortOrder("descending")}
-                >
+                  onPress={() => setSortOrder("descending")}>
                   <Text style={styles.sortButtonText}>Newest First</Text>
                 </Pressable>
               </View>
             </View>
           </>
         )}
-        {notes.length === 0 ? (
+        {lists.length === 0 ? (
           <Text style={styles.message}>No list added yet</Text>
-        ) : sortedNotes.length === 0 ? (
+        ) : sortedLists.length === 0 ? (
           <Text style={styles.message}>No matching list found.</Text>
         ) : (
-          sortedNotes.map((note) => (
-            <View key={note.id} style={styles.noteCard}>
-              {note.title ? (
-                <Text style={styles.noteTitle}>{note.title}</Text>
+          sortedLists.map((list) => (
+            <View key={list.id} style={styles.listCard}>
+              {list.category ? (
+                <Text style={styles.listTitle}>Category: {list.category}</Text>
               ) : null}
-              <Text style={styles.noteDescription}>{note.notes}</Text>
-              <Text style={styles.noteDetails}>Category: {note.category}</Text>
-
-              <Text style={styles.noteDetails}>
-                Date added: {new Date(note.dateAdded).toLocaleDateString()}
+              <Text style={styles.listDetails}>Description: {list.description}</Text>
+              <Text style={styles.listDetails}>Notes: {list.notes}</Text>
+              <Text style={styles.listDetails}>
+                Date added: {new Date(list.dateAdded).toLocaleDateString()}
               </Text>
-              {note.dateUpdated ? (
-                <Text style={styles.noteDetails}>
-                  Last updated: {new Date(note.dateUpdated).toLocaleString()}
+              {list.dateUpdated ? (
+                <Text style={styles.listDetails}>
+                  Last updated: {new Date(list.dateUpdated).toLocaleString()}
                 </Text>
               ) : null}
 
@@ -179,10 +166,9 @@ export default function Home() {
                 onPress={() =>
                   router.push({
                     pathname: "/viewlist",
-                    params: { id: note.id },
+                    params: { id: list.id },
                   })
-                }
-              >
+                }>
                 <Text style={styles.viewButtonText}>View</Text>
               </Pressable>
 
@@ -191,16 +177,14 @@ export default function Home() {
                 onPress={() =>
                   router.push({
                     pathname: "/addlist",
-                    params: { id: note.id },
+                    params: { id: list.id },
                   })
-                }
-              >
+                }>
                 <Text style={styles.editButtonText}>Edit</Text>
               </Pressable>
               <Pressable
                 style={styles.deleteButton}
-                onPress={() => handleDeleteNote(note.id)}
-              >
+                onPress={() => handleDeleteList(list.id)}>
                 <Text style={styles.deleteButtonText}>Delete</Text>
               </Pressable>
             </View>
@@ -280,7 +264,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 40,
   },
-  noteCard: {
+  listCard: {
     backgroundColor: "#121c24",
     padding: 16,
     borderRadius: 8,
@@ -288,18 +272,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#306A68",
   },
-  noteTitle: {
+  listTitle: {
     color: "#ffffff",
     fontSize: 18,
     fontWeight: "bold",
     marginBottom: 8,
   },
-  noteDescription: {
+  listDescription: {
     color: "#ffffff",
     fontSize: 15,
     marginBottom: 12,
   },
-  noteDetails: {
+  listDetails: {
     color: "#BDBDDB",
     fontSize: 13,
     marginTop: 5,

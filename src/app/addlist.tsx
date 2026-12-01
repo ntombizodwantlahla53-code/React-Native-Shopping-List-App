@@ -3,108 +3,91 @@ import { useState ,useEffect} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router ,useLocalSearchParams } from 'expo-router';
 
-interface Note {
+interface List {
   id: string;
-  title?: string;
+  category?: string;
   notes: string;
-  category: string;
+  description: string;
   dateAdded: string;
   dateUpdated?: string;
   email: string;
 }
 export default function Editlist() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [title, setTitle] = useState('');
-  const [notes, setNotes] = useState('');
   const [category, setCategory] = useState('');
-  const [originalNote, setOriginalNote] = useState<Note | null>(null);
+  const [notes, setNotes] = useState('');
+  const [description, setDescription] = useState('');
+  const [originalList, setOriginalList] = useState<List | null>(null);
   useEffect(() => {
-    const getNote = async () => {
+    const getList = async () => {
       try {
         const currentUserData = await AsyncStorage.getItem('currentUser');
-        const savedNotes = await AsyncStorage.getItem('notes');
+        const savedLists = await AsyncStorage.getItem('lists');
 
-        if (!currentUserData || !savedNotes) {
+        if (!currentUserData || !savedLists) {
           router.replace('/login');
           return;
         }
         const currentUser = JSON.parse(currentUserData);
-        const allNotes: Note[] = JSON.parse(savedNotes);
-        const selectedNote = allNotes.find(
-          note => note.id === id && note.email === currentUser.email
+        const allLists: List[] = JSON.parse(savedLists);
+        const selectedList = allLists.find(
+         list => list.id === id && list.email === currentUser.email
         );
-        if (!selectedNote) {
-          Alert.alert('Error', 'Note not found.');
+        if (!selectedList) {
+          Alert.alert('Error', 'List not found.');
           router.replace('/home');
           return;
         }
-        setOriginalNote(selectedNote);
-        setTitle(selectedNote.title || '');
-        setNotes(selectedNote.notes);
-        setCategory(selectedNote.category);
+        setOriginalList(selectedList);
+        setCategory(selectedList.category || '');
+        setNotes(selectedList.notes);
+        setDescription(selectedList.description);
       } catch (error) {
-        Alert.alert('Error', 'Could not load the note.');
+        Alert.alert('Error', 'Could not load the list.');
         console.log(error);
       }
     };
-    getNote();
+    getList();
   }, [id]);
 
-  const handleUpdateNote = async () => {
+  const handleUpdateList = async () => {
     if (!notes.trim() || !category.trim()) {
       Alert.alert('Error', 'Please enter your notes and category.');
       return;
     }
     try {
       const currentUserData = await AsyncStorage.getItem('currentUser');
-      const savedNotes = await AsyncStorage.getItem('notes');
-      if (!currentUserData || !savedNotes || !originalNote) {
-        Alert.alert('Error', 'Could not update the note.');
+      const savedLists = await AsyncStorage.getItem('lists');
+      if (!currentUserData || !savedLists || !originalList) {
+        Alert.alert('Error', 'Could not update the list.');
         return;
       }
       const currentUser = JSON.parse(currentUserData);
-      const allNotes: Note[] = JSON.parse(savedNotes);
-      const updatedNotes = allNotes.map(note => {
-        if (note.id === id && note.email === currentUser.email) {
+      const allLists: List[] = JSON.parse(savedLists);
+      const updatedLists = allLists.map(list => {
+        if (list.id === id && list.email === currentUser.email) {
           return {
-            ...note,
-            title: title.trim(),
-            notes: notes.trim(),
+            ...list,
             category: category.trim(),
+            notes: notes.trim(),
+            description: description.trim(),
             dateUpdated: new Date().toISOString()
           };
         }
-        return note;
+        return list;
       });
-      await AsyncStorage.setItem('notes', JSON.stringify(updatedNotes));
-      Alert.alert('Success', 'Note updated successfully!');
+      await AsyncStorage.setItem('lists', JSON.stringify(updatedLists));
+      Alert.alert('Success', 'List updated successfully!');
       router.replace('/home');
     } catch (error) {
-      Alert.alert('Error', 'Could not update the note.');
+      Alert.alert('Error', 'Could not update the list.');
       console.log(error);
     }
   };
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>Edit Note</Text>
-      <Text style={styles.label}>Title (Optional)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Enter title"
-        placeholderTextColor="#717171"
-        value={title}
-        onChangeText={setTitle}/>
-
-      <Text style={styles.label}>Notes</Text>
-      <TextInput
-        style={styles.description}
-        placeholder="Write your notes here"
-        placeholderTextColor="#717171"
-        multiline
-        value={notes}
-        onChangeText={setNotes}/>
-
-      <Text style={styles.label}>Category</Text>
+      <Text style={styles.heading}>Edit List</Text>
+      <Text style={styles.label}>Category (Optional)</Text>
       <TextInput
         style={styles.input}
         placeholder="Enter category"
@@ -112,7 +95,24 @@ export default function Editlist() {
         value={category}
         onChangeText={setCategory}/>
 
-      <Pressable style={styles.saveButton} onPress={handleUpdateNote}>
+      <Text style={styles.label}>Description</Text>
+      <TextInput
+        style={styles.description}
+        placeholder="Enter description"
+        placeholderTextColor="#717171"
+        multiline
+        value={description}
+        onChangeText={setDescription}/>
+
+      <Text style={styles.label}>Notes</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Enter notes"
+        placeholderTextColor="#717171"
+        value={notes}
+        onChangeText={setNotes}/>
+
+      <Pressable style={styles.saveButton} onPress={handleUpdateList}>
         <Text style={styles.buttonText}>Save Changes</Text>
       </Pressable>
       <Pressable
