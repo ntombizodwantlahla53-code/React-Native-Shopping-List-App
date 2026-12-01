@@ -13,7 +13,7 @@ export default function TabLayout() {
       <Stack.Screen name="login" />
       <Stack.Screen name="home" />
       <Stack.Screen name="viewlist" />
-      <Stack.Screen name="editlist" />
+      <Stack.Screen name="edit-note" />
     </Stack>
   );
 }
