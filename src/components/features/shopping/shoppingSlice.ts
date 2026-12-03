@@ -17,13 +17,13 @@ const shoppingSlice = createSlice({
   initialState,
   reducers: {
     addItem: (state, action: PayloadAction<ShoppingItem>) => {
-      state.items.unshift(action.payload);
+      state.items.push(action.payload);
     },
-    editItem: (state,action: PayloadAction<{id: string; name: string; quantity: number;}>) => {
-      const item = state.items.find((item) => item.id === action.payload.id);
-      if (item) {
-        item.name = action.payload.name;
-        item.quantity = action.payload.quantity;
+    editItem: (state, action: PayloadAction<ShoppingItem>) => {
+      const index = state.items.findIndex((item) => item.id === action.payload.id
+      );
+      if (index !== -1) {
+        state.items[index] = action.payload;
       }
     },
     deleteItem: (state, action: PayloadAction<string>) => {
