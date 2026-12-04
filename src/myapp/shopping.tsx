@@ -3,12 +3,13 @@ import {View,Text,TextInput,TouchableOpacity,FlatList,Alert,StyleSheet,} from "r
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "./../Redux/store";
-import {addItem,editItem,deleteItem,togglePurchased,setItems,ShoppingItem as ShoppingItemType,} from "./../components/features/shopping/shoppingSlice";
+import {addItem,editItem,deleteItem,togglePurchased,setItems,setErrorMessage,ShoppingItem as ShoppingItemType,} from "./../components/features/shopping/shoppingSlice";
 import ShoppingItem from "../components/shhoppingitem/shoppingItem";
 
 export default function Shopping() {
   const dispatch = useDispatch<AppDispatch>();
   const items = useSelector((state: RootState) => state.shopping.items);
+  const errorMessage = useSelector((state: RootState) => state.shopping.errorMessage);
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
   const [editingItem, setEditingItem] = useState<ShoppingItemType | null>(null);
@@ -40,10 +41,23 @@ export default function Shopping() {
   const handleSave = () => {
     const trimmedName = name.trim();
     const itemQuantity = Number(quantity);
-    if (!trimmedName || !quantity.trim() || !Number.isInteger(itemQuantity) || itemQuantity <= 0) {
-      Alert.alert("Invalid input", "Enter an item name and a valid quantity.");
+
+    if (!trimmedName) {
+      dispatch(setErrorMessage("Please enter the item name."));
       return;
     }
+    if (!quantity.trim()) {
+      dispatch(setErrorMessage("Please enter the quantity."));
+      return;
+    }
+
+    if (!/^\d+$/.test(quantity.trim()) || itemQuantity <= 0) {
+      dispatch(
+        setErrorMessage("Invalid quantity. Please enter a number greater than zero.")
+      );
+      return;
+    }
+    dispatch(setErrorMessage(""));
     if (editingItem) {
       dispatch(
         editItem({
@@ -52,7 +66,6 @@ export default function Shopping() {
           quantity: itemQuantity,
         })
       );
-      Alert.alert("Success", "Item updated.");
       setEditingItem(null);
     } else {
       dispatch(
@@ -63,7 +76,6 @@ export default function Shopping() {
           purchased: false,
         })
       );
-      Alert.alert("Success", "Item added.");
     }
     setName("");
     setQuantity("");
@@ -72,15 +84,18 @@ export default function Shopping() {
     setEditingItem(item);
     setName(item.name);
     setQuantity(item.quantity.toString());
+    dispatch(setErrorMessage(""));
   };
-const handleDelete = (id: string) => {
-  dispatch(deleteItem(id));
-  Alert.alert("Success", "Item deleted.");
-};
+
+  const handleDelete = (id: string) => {
+    dispatch(deleteItem(id));
+  };
+
   const cancelEdit = () => {
     setEditingItem(null);
     setName("");
     setQuantity("");
+    dispatch(setErrorMessage(""));
   };
 
   return (
@@ -96,6 +111,10 @@ const handleDelete = (id: string) => {
         value={quantity}
         onChangeText={setQuantity}
         keyboardType="numeric"/>
+
+      {errorMessage !== "" && (
+        <Text style={styles.errorMessage}>{errorMessage}</Text>
+      )}
 
       <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
         <Text style={styles.saveText}>
@@ -142,6 +161,11 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 10,
     borderRadius: 8,
+  },
+  errorMessage: {
+    color: "red",
+    fontSize: 14,
+    marginBottom: 10,
   },
   saveButton: {
     backgroundColor: "#333333",
