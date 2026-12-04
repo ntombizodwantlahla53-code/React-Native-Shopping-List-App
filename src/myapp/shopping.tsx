@@ -73,19 +73,10 @@ export default function Shopping() {
     setName(item.name);
     setQuantity(item.quantity.toString());
   };
-  const handleDelete = (id: string) => {
-    Alert.alert("Delete item", "Are you sure you want to delete this item?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          dispatch(deleteItem(id));
-          Alert.alert("Success", "Item deleted.");
-        },
-      },
-    ]);
-  };
+const handleDelete = (id: string) => {
+  dispatch(deleteItem(id));
+  Alert.alert("Success", "Item deleted.");
+};
   const cancelEdit = () => {
     setEditingItem(null);
     setName("");

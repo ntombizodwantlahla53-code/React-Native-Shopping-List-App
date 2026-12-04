@@ -30,7 +30,7 @@ export default function ShoppingItem({item,onToggle,onEdit,onDelete, }: Props) {
       </TouchableOpacity>
       <TouchableOpacity onPress={onDelete}>
         <Text style={styles.delete}>Delete</Text>
-      </TouchableOpacity>
+        </TouchableOpacity>
     </View>
   );
 }

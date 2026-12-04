@@ -28,7 +28,7 @@ const shoppingSlice = createSlice({
     },
     deleteItem: (state, action: PayloadAction<string>) => {
       state.items = state.items.filter((item) => item.id !== action.payload
-      );
+    );
     },
     togglePurchased: (state, action: PayloadAction<string>) => {
       const item = state.items.find((item) => item.id === action.payload
